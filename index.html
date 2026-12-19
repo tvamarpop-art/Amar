@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Amar Secure Vault — AES-256 Encrypted Lock</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --bg-elev: #0c1220;
+      --bg-card: #11192c;
+      --bg-input: #080d18;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(52, 211, 153, 0.35);
+      --text: #eef2ff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --accent-2: #06b6d4;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --warn: #f59e0b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(700px 450px at 90% 10%, rgba(6, 182, 212, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+    .file-trigger {
+      position: relative;
+      overflow: hidden;
+    }
+    .sr-file-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 3;
+      font-size: 100px;
+    }
+    .sr-file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Auth / Lock Screen */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(12, 18, 32, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .shield-badge {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 16px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.16));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      box-shadow: 0 0 36px var(--accent-glow);
+    }
+
+    .auth-title {
+      text-align: center;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-sub {
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      margin-bottom: 22px;
+    }
+
+    .crypto-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.1);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      letter-spacing: 0.02em;
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    .input.with-icon { padding-right: 44px; }
+
+    .icon-btn-inline {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn-inline:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+    .strength-bar {
+      height: 5px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s, background 0.25s;
+      border-radius: 99px;
+    }
+    .strength-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 11px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s, border-color 0.2s, opacity 0.2s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #02120c;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); }
+
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    .lock-alert {
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      color: #fecaca;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .hint-box {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .storage-note {
+      margin-top: 18px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.2);
+      font-size: 0.76rem;
+      color: #bae6fd;
+      line-height: 1.45;
+    }
+
+    /* Main App Shell */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 78px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(5, 8, 15, 0.86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.2));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-status {
+      font-size: 0.72rem;
+      color: #6ee7b7;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      display: inline-block;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 28px;
+      flex: 1;
+    }
+
+    /* Desktop Tabs */
+    .desktop-tabs {
+      display: none;
+      gap: 6px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .count-chip {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      color: var(--text-muted);
+    }
+    .tab-btn.active .count-chip {
+      background: rgba(16, 185, 129, 0.28);
+      color: #d1fae5;
+    }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: rgba(8, 13, 24, 0.94);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px max(8px, env(safe-area-inset-bottom));
+    }
+
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      padding: 6px 2px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bnav-btn.active { color: var(--accent); }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent);
+    }
+
+    .stat-val { font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+    .stat-lbl { font-size: 0.74rem; color: var(--text-muted); }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .search-bar {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+      max-width: 320px;
+    }
+
+    /* Cards & Lists */
+    .items-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .item-card:hover { border-color: rgba(148, 163, 184, 0.3); }
+
+    .item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .item-service {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-2);
+      background: rgba(6, 182, 212, 0.12);
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+
+    .item-title { font-size: 0.98rem; font-weight: 600; word-break: break-word; }
+    .item-meta { font-size: 0.74rem; color: var(--text-dim); margin-top: 2px; }
+
+    .secret-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      color: #a7f3d0;
+      word-break: break-all;
+      margin-bottom: 10px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    /* Media Grid */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .media-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-thumb {
+      aspect-ratio: 4 / 3;
+      background: #070b14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .media-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .lock-overlay-tag {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .media-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .media-name {
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(16, 185, 129, 0.32);
+      background: rgba(16, 185, 129, 0.05);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: all 0.2s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.11);
+    }
+    .dropzone p { font-size: 0.9rem; font-weight: 600; margin-top: 6px; }
+    .dropzone small { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 38px 18px;
+      background: var(--bg-elev);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+    .empty-state h3 { color: var(--text); font-size: 1rem; margin: 10px 0 4px; }
+    .empty-state p { font-size: 0.84rem; }
+
+    /* Settings Panel */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .settings-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .settings-card h3 {
+      font-size: 0.98rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .settings-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+    .toggle-row:first-of-type { border-top: none; padding-top: 0; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 14, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal.modal-lg { max-width: 820px; }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+    .modal-head h3 { font-size: 1.08rem; font-weight: 700; }
+
+    .viewer-stage {
+      background: #02040a;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .viewer-stage img, .viewer-stage video {
+      max-width: 100%;
+      max-height: 62vh;
+      display: block;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(92vw, 420px);
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      text-align: center;
+      animation: fadeSlide 0.2s ease;
+    }
+    .toast.err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Busy Overlay */
+    .busy-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+      background-size: 200% 100%;
+      animation: shimmer 1.2s linear infinite;
+      z-index: 100;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Responsive Desktop */
+    @media (min-width: 720px) {
+      .app-shell { padding-bottom: 24px; }
+      .desktop-tabs { display: flex; }
+      .bottom-nav { display: none; }
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+      .items-grid { grid-template-columns: repeat(2, 1fr); }
+      .media-grid { grid-template-columns: repeat(3, 1fr); }
+      .settings-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+      .media-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="busy-bar" class="busy-bar hidden"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- AUTH / SETUP VIEW -->
+  <section id="auth-screen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="shield-badge">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <rect x="9" y="10" width="6" height="5" rx="1"/>
+          <path d="M10 10V8a2 2 0 1 1 4 0v2"/>
+        </svg>
+      </div>
+      <h1 class="auth-title" id="auth-title">Amar Secure Vault</h1>
+      <p class="auth-sub" id="auth-subtitle">अपना मास्टर लॉक बनाएं — इसके बिना कोई API Key, फ़ोटो या वीडियो कभी नहीं खुलेगा।</p>
+
+      <div class="crypto-pill-row">
+        <span class="pill">AES-256-GCM</span>
+        <span class="pill">PBKDF2 · 250K</span>
+        <span class="pill">Zero-Knowledge</span>
+      </div>
+
+      <div id="lock-alert" class="lock-alert hidden"></div>
+
+      <!-- Setup Form -->
+      <form id="setup-form" class="hidden" autocomplete="off">
+        <div class="field">
+          <label for="setup-name">वॉल्ट का नाम (Vault Name)</label>
+          <input id="setup-name" class="input" type="text" value="Amar Secure Vault" maxlength="40" required />
+        </div>
+        <div class="field">
+          <label for="setup-pass">मास्टर पासवर्ड / पिन (कम से कम 6 अक्षर)</label>
+          <div class="input-wrap">
+            <input id="setup-pass" class="input with-icon" type="password" placeholder="मज़बूत पासवर्ड डालें" minlength="6" required />
+            <button type="button" class="icon-btn-inline" data-toggle-pass="setup-pass" aria-label="Show password">👁</button>
+          </div>
+          <div class="strength-bar"><div id="strength-fill" class="strength-fill"></div></div>
+          <div class="strength-text">
+            <span id="strength-label">कम से कम 6 अक्षर</span>
+            <span>RAM-only Key</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="setup-confirm">पासवर्ड दोबारा डालें (Confirm)</label>
+          <div class="input-wrap">
+            <input id="setup-confirm" class="input with-icon" type="password" placeholder="वही पासवर्ड फिर डालें" minlength="6" required />
+            <button type="button" class="icon-btn-inline" data-toggle-pass="setup-confirm" aria-label="Show password">👁</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="setup-hint">पासवर्ड हिंट (Optional — असली पासवर्ड न लिखें)</label>
+          <input id="setup-hint" class="input" type="text" placeholder="जैसे: मेरे पहले प्रोजेक्ट का नाम" maxlength="60" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="setup-submit">🔒 सिक्योर वॉल्ट लॉक बनाएं</button>
+      </form>
+
+      <!-- Unlock Form -->
+      <form id="unlock-form" class="hidden" autocomplete="off">
+        <div class="field">
+          <label for="unlock-pass">मास्टर पासवर्ड / पिन डालें</label>
+          <div class="input-wrap">
+            <input id="unlock-pass" class="input with-icon" type="password" placeholder="अनलॉक करने के लिए पासवर्ड" required />
+            <button type="button" class="icon-btn-inline" data-toggle-pass="unlock-pass" aria-label="Show password">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="unlock-submit">🔓 वॉल्ट अनलॉक करें</button>
+        <div id="unlock-hint" class="hint-box hidden"></div>
+        <div style="margin-top:12px; display:flex; justify-content:center;">
+          <label for="input-import-backup" class="btn btn-secondary btn-sm file-trigger" id="btn-auth-import">📂 .vault बैकअप इम्पोर्ट करें</label>
+        </div>
+      </form>
+
+      <div class="storage-note">
+        <strong>जरूरी सिक्योरिटी नोट:</strong> तुम्हारा पासवर्ड कहीं सेव नहीं होता। सारा डेटा सिर्फ तुम्हारे इसी डिवाइस/ब्राउज़र में <strong>AES-256-GCM</strong> से एन्क्रिप्ट होकर लॉक रहता है। पासवर्ड भूलने पर डेटा रिकवर नहीं किया जा सकता—इसलिए Settings से <strong>.vault बैकअप</strong> ज़रूर सेव कर लें।
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN VAULT APP -->
+  <div id="app-screen" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 id="vault-header-name">Amar Secure Vault</h1>
+            <div class="brand-status"><span class="dot"></span><span>अनलॉक · AES-256 सुरक्षित</span></div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span id="autolock-timer" class="timer-badge" title="Auto-lock countdown">05:00</span>
+          <button class="btn btn-danger btn-sm" id="btn-lock-now" title="Lock Vault (Esc)">🔒 लॉक</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Desktop Tabs -->
+      <nav class="desktop-tabs" aria-label="Vault sections">
+        <button class="tab-btn active" data-tab="keys">🔑 API कीज़ <span class="count-chip" id="cnt-keys">0</span></button>
+        <button class="tab-btn" data-tab="photos">🖼️ फ़ोटो <span class="count-chip" id="cnt-photos">0</span></button>
+        <button class="tab-btn" data-tab="videos">🎬 वीडियो <span class="count-chip" id="cnt-videos">0</span></button>
+        <button class="tab-btn" data-tab="notes">📝 नोट्स <span class="count-chip" id="cnt-notes">0</span></button>
+        <button class="tab-btn" data-tab="settings">🛡️ सिक्योरिटी</button>
+      </nav>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🔑</div>
+          <div><div class="stat-val" id="stat-keys">0</div><div class="stat-lbl">API कीज़</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(6,182,212,0.12);color:#22d3ee;">🖼️</div>
+          <div><div class="stat-val" id="stat-photos">0</div><div class="stat-lbl">लॉक फ़ोटो</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(168,85,247,0.12);color:#c084fc;">🎬</div>
+          <div><div class="stat-val" id="stat-videos">0</div><div class="stat-lbl">लॉक वीडियो</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,158,11,0.12);color:#fbbf24;">📝</div>
+          <div><div class="stat-val" id="stat-notes">0</div><div class="stat-lbl">सीक्रेट नोट्स</div></div>
+        </div>
+      </div>
+
+      <!-- TAB: API KEYS -->
+      <section id="tab-keys" class="tab-panel">
+        <div class="section-head">
+          <h2>🔑 एन्क्रिप्टेड API Keys</h2>
+          <div class="search-bar">
+            <input id="search-keys" class="input" type="search" placeholder="सर्च करें (Gemini, Tripo...)" />
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-add-key">+ नई API Key जोड़ें</button>
+        </div>
+        <div id="keys-list" class="items-grid"></div>
+      </section>
+
+      <!-- TAB: PHOTOS -->
+      <section id="tab-photos" class="tab-panel hidden">
+        <div class="section-head">
+          <h2>🖼️ एन्क्रिप्टेड फ़ोटो वॉल्ट</h2>
+          <label for="input-photo" class="btn btn-primary btn-sm file-trigger" id="btn-pick-photo">+ फ़ोटो लॉक करें</label>
+        </div>
+        <label for="input-photo" class="dropzone file-trigger" id="photo-dropzone" style="display:block;">
+          <input id="input-photo" type="file" accept="image/*" multiple class="sr-file-overlay" />
+          <div style="font-size:1.7rem;">🛡️🖼️</div>
+          <p>फ़ोटो चुनने के लिए टैप करें (या यहाँ ड्रॉप करें)</p>
+          <small>फ़ोटो AES-256-GCM से एन्क्रिप्ट होकर लॉक होंगी — बिना मास्टर लॉक के कभी नहीं खुलेंगी</small>
+        </label>
+        <div id="photos-grid" class="media-grid"></div>
+      </section>
+
+      <!-- TAB: VIDEOS -->
+      <section id="tab-videos" class="tab-panel hidden">
+        <div class="section-head">
+          <h2>🎬 एन्क्रिप्टेड वीडियो वॉल्ट</h2>
+          <label for="input-video" class="btn btn-primary btn-sm file-trigger" id="btn-pick-video">+ वीडियो लॉक करें</label>
+        </div>
+        <label for="input-video" class="dropzone file-trigger" id="video-dropzone" style="display:block;">
+          <input id="input-video" type="file" accept="video/*" multiple class="sr-file-overlay" />
+          <div style="font-size:1.7rem;">🛡️🎬</div>
+          <p>वीडियो चुनने के लिए टैप करें (या यहाँ ड्रॉप करें)</p>
+          <small>MP4 / WebM सुरक्षित एन्क्रिप्ट होंगी (ब्राउज़र मेमोरी के लिए प्रति वीडियो 80 MB तक बेहतर)</small>
+        </label>
+        <div id="videos-grid" class="media-grid"></div>
+      </section>
+
+      <!-- TAB: NOTES -->
+      <section id="tab-notes" class="tab-panel hidden">
+        <div class="section-head">
+          <h2>📝 एन्क्रिप्टेड सीक्रेट नोट्स</h2>
+          <div class="search-bar">
+            <input id="search-notes" class="input" type="search" placeholder="नोट्स सर्च करें..." />
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-add-note">+ नया नोट जोड़ें</button>
+        </div>
+        <div id="notes-list" class="items-grid"></div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="section-head">
+          <h2>🛡️ सिक्योरिटी और बैकअप</h2>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>⏱️ ऑटो-लॉक कंट्रोल</h3>
+            <p>निष्क्रिय रहने या टैब बदलने पर वॉल्ट को अपने-आप लॉक करें।</p>
+            <div class="field">
+              <label for="setting-autolock">ऑटो-लॉक टाइम</label>
+              <select id="setting-autolock" class="select">
+                <option value="60">1 मिनट बाद लॉक</option>
+                <option value="180">3 मिनट बाद लॉक</option>
+                <option value="300">5 मिनट बाद लॉक</option>
+                <option value="900">15 मिनट बाद लॉक</option>
+              </select>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-size:0.86rem;font-weight:600;">टैब/ऐप बदलते ही तुरंत लॉक</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">स्क्रीन मिनिमाइज़ करते ही RAM से key साफ</div>
+              </div>
+              <input type="checkbox" id="setting-tablock" style="width:20px;height:20px;accent-color:var(--accent);" />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-size:0.86rem;font-weight:600;">कॉपी करने के 25s बाद क्लिपबोर्ड क्लियर</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">API key क्लिपबोर्ड में न छोड़े</div>
+              </div>
+              <input type="checkbox" id="setting-clearclip" style="width:20px;height:20px;accent-color:var(--accent);" />
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3>💾 एन्क्रिप्टेड बैकअप (.vault)</h3>
+            <p>पूरा लॉक वॉल्ट एक एन्क्रिप्टेड फाइल में डाउनलोड करें — यह फाइल भी बिना मास्टर पासवर्ड के नहीं खुलेगी।</p>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button class="btn btn-primary" id="btn-export-backup">⬇️ एन्क्रिप्टेड बैकअप डाउनलोड करें</button>
+              <label for="input-import-backup" class="btn btn-secondary file-trigger" id="btn-import-backup">📂 .vault बैकअप रीस्टोर करें</label>
+            </div>
+            <div id="storage-engine-info" style="margin-top:12px;font-size:0.75rem;color:var(--text-dim);"></div>
+          </div>
+
+          <div class="settings-card">
+            <h3>🔄 मास्टर पासवर्ड बदलें</h3>
+            <p>सभी सेव कीज़, फ़ोटो, वीडियो और नोट्स को नए AES-256 की से दोबारा एन्क्रिप्ट करें।</p>
+            <form id="change-pass-form" autocomplete="off">
+              <div class="field">
+                <label for="old-pass">पुराना पासवर्ड</label>
+                <input id="old-pass" class="input" type="password" required />
+              </div>
+              <div class="field">
+                <label for="new-pass">नया पासवर्ड (min 6 अक्षर)</label>
+                <input id="new-pass" class="input" type="password" minlength="6" required />
+              </div>
+              <button type="submit" class="btn btn-secondary btn-full">🔐 पासवर्ड अपडेट व री-एन्क्रिप्ट करें</button>
+            </form>
+          </div>
+
+          <div class="settings-card" style="border-color:rgba(239,68,68,0.28);">
+            <h3 style="color:#fca5a5;">⚠️ डेंजर ज़ोन (Panic Wipe)</h3>
+            <p>इस डिवाइस से सारा एन्क्रिप्टेड डेटा, API कीज़, फ़ोटो, वीडियो और वॉल्ट लॉक हमेशा के लिए मिटा दें।</p>
+            <button class="btn btn-danger btn-full" id="btn-wipe-vault">🗑️ पूरा वॉल्ट स्थायी रूप से मिटाएं</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bnav-btn active" data-tab="keys"><span style="font-size:1.15rem;">🔑</span><span>API की</span></button>
+      <button class="bnav-btn" data-tab="photos"><span style="font-size:1.15rem;">🖼️</span><span>फ़ोटो</span></button>
+      <button class="bnav-btn" data-tab="videos"><span style="font-size:1.15rem;">🎬</span><span>वीडियो</span></button>
+      <button class="bnav-btn" data-tab="notes"><span style="font-size:1.15rem;">📝</span><span>नोट्स</span></button>
+      <button class="bnav-btn" data-tab="settings"><span style="font-size:1.15rem;">🛡️</span><span>सिक्योर</span></button>
+    </nav>
+  </div>
+
+  <!-- Hidden Global Backup File Input -->
+  <input id="input-import-backup" type="file" accept=".vault,.json" class="sr-file-input" />
+
+  <!-- API Key Modal -->
+  <div id="modal-key" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-key-title">🔑 नई API Key जोड़ें</h3>
+        <button class="btn btn-secondary btn-sm" data-close-modal="modal-key">✕</button>
+      </div>
+      <form id="key-form" autocomplete="off">
+        <input type="hidden" id="key-edit-id" />
+        <div class="field">
+          <label for="key-service">सर्विस (Service)</label>
+          <select id="key-service" class="select">
+            <option value="Gemini AI">Gemini AI</option>
+            <option value="Cloudflare Workers AI">Cloudflare Workers AI</option>
+            <option value="Tripo 3D AI">Tripo 3D AI</option>
+            <option value="Tavily Research">Tavily Research</option>
+            <option value="OpenAI">OpenAI</option>
+            <option value="YouTube / Google Cloud">YouTube / Google Cloud</option>
+            <option value="Meshy 3D">Meshy 3D</option>
+            <option value="Custom API">Custom API</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="key-label">नाम / लेबल (Label)</label>
+          <input id="key-label" class="input" type="text" placeholder="जैसे: Amar AI Studio Primary Key" required maxlength="80" />
+        </div>
+        <div class="field">
+          <label for="key-secret">API Key / Secret Token</label>
+          <div class="input-wrap">
+            <input id="key-secret" class="input with-icon" type="password" placeholder="AIza... या sk-..." required />
+            <button type="button" class="icon-btn-inline" data-toggle-pass="key-secret">👁</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="key-notes">नोट (Optional)</label>
+          <input id="key-notes" class="input" type="text" placeholder="जैसे: सिर्फ़ इमेज स्टूडियो के लिए" maxlength="120" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-key">कैंसल</button>
+          <button type="submit" class="btn btn-primary">🔒 एन्क्रिप्ट कर सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Note Modal -->
+  <div id="modal-note" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-note-title">📝 नया सीक्रेट नोट</h3>
+        <button class="btn btn-secondary btn-sm" data-close-modal="modal-note">✕</button>
+      </div>
+      <form id="note-form" autocomplete="off">
+        <input type="hidden" id="note-edit-id" />
+        <div class="field">
+          <label for="note-title">शीर्षक (Title)</label>
+          <input id="note-title" class="input" type="text" placeholder="जैसे: YouTube Recovery Codes" required maxlength="100" />
+        </div>
+        <div class="field">
+          <label for="note-body">सीक्रेट टेक्स्ट (AES-256 एन्क्रिप्टेड)</label>
+          <textarea id="note-body" class="textarea" rows="6" placeholder="अपना प्राइवेट नोट यहाँ लिखें..." required></textarea>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-note">कैंसल</button>
+          <button type="submit" class="btn btn-primary">🔒 सुरक्षित सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Media Viewer Modal -->
+  <div id="modal-viewer" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <h3 id="viewer-title">फ़ाइल प्रीव्यू</h3>
+        <button class="btn btn-secondary btn-sm" id="btn-close-viewer">✕ बंद करें</button>
+      </div>
+      <div id="viewer-stage" class="viewer-stage"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <span id="viewer-meta" style="font-size:0.78rem;color:var(--text-muted);"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="btn-viewer-download">⬇️ डिक्रिप्ट कर डाउनलोड करें</button>
+          <button class="btn btn-danger btn-sm" id="btn-viewer-delete">🗑️ मिटाएं</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="modal-confirm" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-head">
+        <h3 id="confirm-title">पुष्टि करें</h3>
+        <button class="btn btn-secondary btn-sm" data-close-modal="modal-confirm">✕</button>
+      </div>
+      <p id="confirm-message" style="font-size:0.9rem;color:var(--text-muted);line-height:1.55;"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-confirm">नहीं</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-yes">हाँ, मिटाएं</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= CONSTANTS ================= */
+      const DB_NAME = 'amar_secure_vault_db_v1';
+      const DB_VER = 1;
+      const STORE_META = 'meta';
+      const STORE_ITEMS = 'items';
+      const VERIFIER_TEXT = 'AMAR_SECURE_VAULT_OK_V1';
+      const PBKDF2_ITERS = 250000;
+      const MAX_MEDIA_BYTES = 80 * 1024 * 1024; // 80 MB recommended browser RAM limit
+
+      /* ================= STATE (KEY LIVES ONLY IN RAM) ================= */
+      let db = null;
+      let usingMemoryFallback = false;
+      const memMeta = new Map();
+      const memItems = new Map();
+
+      let vaultMeta = null;     // { name, hint, saltB64, verifierIvB64, verifierCtB64, iters, settings, failCount, lockUntil }
+      let cryptoKey = null;     // CryptoKey in RAM only, wiped on lock
+      let itemsCache = [];      // decrypted metadata ONLY? No, kept encrypted in DB; decrypted items loaded into RAM while unlocked
+      let revealedKeys = new Set();
+      let revealedNotes = new Set();
+      let activeTab = 'keys';
+      let activeBlobUrls = new Set();
+      let currentViewerUrl = null;
+      let currentViewerItem = null;
+      let autoLockTimer = null;
+      let secondsLeft = 300;
+      let lockoutInterval = null;
+      let clipClearTimeout = null;
+      let confirmAction = null;
+      let isPickingFile = false;
+
+      const $ = (id) => document.getElementById(id);
+      const textEnc = new TextEncoder();
+      const textDec = new TextDecoder();
+
+      /* ================= TOAST & BUSY ================= */
+      function showToast(msg, isErr) {
+        const wrap = $('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast' + (isErr ? ' err' : '');
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => { el.remove(); }, 3200);
+      }
+
+      function setBusy(on) {
+        $('busy-bar').classList.toggle('hidden', !on);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatDate(ts) {
+        try {
+          return new Date(ts).toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        } catch {
+          return new Date(ts).toLocaleDateString();
+        }
+      }
+
+      function genId() {
+        const arr = crypto.getRandomValues(new Uint8Array(12));
+        return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      /* ================= BASE64 HELPERS ================= */
+      function bufToB64(buf) {
+        const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function b64ToBuf(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      /* ================= REAL WEB CRYPTO (AES-256-GCM + PBKDF2) ================= */
+      async function deriveKey(password, saltBytes, iters) {
+        const baseKey = await crypto.subtle.importKey(
+          'raw',
+          textEnc.encode(password),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        return crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: saltBytes,
+            iterations: iters || PBKDF2_ITERS,
+            hash: 'SHA-256'
+          },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      }
+
+      async function encryptBytes(key, rawBytes) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, rawBytes);
+        return { iv, ct: new Uint8Array(ct) };
+      }
+
+      async function decryptBytes(key, ivBytes, ctBytes) {
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBytes }, key, ctBytes);
+        return new Uint8Array(pt);
+      }
+
+      async function encryptJson(key, obj) {
+        const res = await encryptBytes(key, textEnc.encode(JSON.stringify(obj)));
+        return { ivB64: bufToB64(res.iv), ctB64: bufToB64(res.ct) };
+      }
+
+      async function decryptJson(key, ivB64, ctB64) {
+        const pt = await decryptBytes(key, b64ToBuf(ivB64), b64ToBuf(ctB64));
+        return JSON.parse(textDec.decode(pt));
+      }
+
+      /* ================= INDEXEDDB STORAGE LAYER ================= */
+      function openDB() {
+        return new Promise((resolve) => {
+          if (!('indexedDB' in window)) {
+            usingMemoryFallback = true;
+            resolve(null);
+            return;
+          }
+          try {
+            const req = indexedDB.open(DB_NAME, DB_VER);
+            req.onupgradeneeded = (e) => {
+              const idb = e.target.result;
+              if (!idb.objectStoreNames.contains(STORE_META)) idb.createObjectStore(STORE_META, { keyPath: 'id' });
+              if (!idb.objectStoreNames.contains(STORE_ITEMS)) idb.createObjectStore(STORE_ITEMS, { keyPath: 'id' });
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = () => {
+              usingMemoryFallback = true;
+              resolve(null);
+            };
+          } catch {
+            usingMemoryFallback = true;
+            resolve(null);
+          }
+        });
+      }
+
+      async function dbGetMeta() {
+        if (usingMemoryFallback || !db) return memMeta.get('vault') || null;
+        return new Promise((res) => {
+          const tx = db.transaction(STORE_META, 'readonly');
+          const r = tx.objectStore(STORE_META).get('vault');
+          r.onsuccess = () => res(r.result || null);
+          r.onerror = () => res(null);
+        });
+      }
+
+      async function dbSaveMeta(meta) {
+        const record = { id: 'vault', ...meta };
+        if (usingMemoryFallback || !db) {
+          memMeta.set('vault', record);
+          return;
+        }
+        return new Promise((res, rej) => {
+          const tx = db.transaction(STORE_META, 'readwrite');
+          tx.objectStore(STORE_META).put(record);
+          tx.oncomplete = () => res();
+          tx.onerror = (e) => rej(e.target.error);
+        });
+      }
+
+      async function dbGetAllEncryptedItems() {
+        if (usingMemoryFallback || !db) return Array.from(memItems.values());
+        return new Promise((res) => {
+          const tx = db.transaction(STORE_ITEMS, 'readonly');
+          const r = tx.objectStore(STORE_ITEMS).getAll();
+          r.onsuccess = () => res(r.result || []);
+          r.onerror = () => res([]);
+        });
+      }
+
+      async function dbPutEncryptedItem(item) {
+        if (usingMemoryFallback || !db) {
+          memItems.set(item.id, item);
+          return;
+        }
+        return new Promise((res, rej) => {
+          const tx = db.transaction(STORE_ITEMS, 'readwrite');
+          tx.objectStore(STORE_ITEMS).put(item);
+          tx.oncomplete = () => res();
+          tx.onerror = (e) => rej(e.target.error);
+        });
+      }
+
+      async function dbDeleteEncryptedItem(id) {
+        if (usingMemoryFallback || !db) {
+          memItems.delete(id);
+          return;
+        }
+        return new Promise((res, rej) => {
+          const tx = db.transaction(STORE_ITEMS, 'readwrite');
+          tx.objectStore(STORE_ITEMS).delete(id);
+          tx.oncomplete = () => res();
+          tx.onerror = (e) => rej(e.target.error);
+        });
+      }
+
+      async function dbClearAll() {
+        if (usingMemoryFallback || !db) {
+          memMeta.clear();
+          memItems.clear();
+          return;
+        }
+        return new Promise((res, rej) => {
+          const tx = db.transaction([STORE_META, STORE_ITEMS], 'readwrite');
+          tx.objectStore(STORE_META).clear();
+          tx.objectStore(STORE_ITEMS).clear();
+          tx.oncomplete = () => res();
+          tx.onerror = (e) => rej(e.target.error);
+        });
+      }
+
+      /* ================= STRENGTH METER ================= */
+      function evalStrength(pw) {
+        let score = 0;
+        if (pw.length >= 6) score += 25;
+        if (pw.length >= 10) score += 25;
+        if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 15;
+        if (/\d/.test(pw)) score += 15;
+        if (/[^A-Za-z0-9]/.test(pw)) score += 20;
+        return Math.min(100, score);
+      }
+
+      function updateStrengthUI() {
+        const pw = $('setup-pass').value;
+        const s = evalStrength(pw);
+        const fill = $('strength-fill');
+        const lbl = $('strength-label');
+        fill.style.width = s + '%';
+        if (pw.length < 6) {
+          fill.style.background = '#ef4444';
+          lbl.textContent = 'कमज़ोर (कम से कम 6 अक्षर)';
+        } else if (s < 55) {
+          fill.style.background = '#f59e0b';
+          lbl.textContent = 'साधारण (अंक/सिंबल जोड़ें)';
+        } else if (s < 80) {
+          fill.style.background = '#06b6d4';
+          lbl.textContent = 'मज़बूत पासवर्ड';
+        } else {
+          fill.style.background = '#10b981';
+          lbl.textContent = 'बेहद पावरफुल पासवर्ड 🛡️';
+        }
+      }
+
+      /* ================= AUTH & LOCK FLOW ================= */
+      function revokeAllBlobUrls() {
+        activeBlobUrls.forEach((u) => {
+          try { URL.revokeObjectURL(u); } catch {}
+        });
+        activeBlobUrls.clear();
+        currentViewerUrl = null;
+        currentViewerItem = null;
+      }
+
+      function showAuthView() {
+        $('app-screen').classList.add('hidden');
+        $('auth-screen').classList.remove('hidden');
+        $('lock-alert').classList.add('hidden');
+
+        if (!vaultMeta) {
+          $('auth-title').textContent = 'Amar Secure Vault';
+          $('auth-subtitle').textContent = 'अपना मास्टर लॉक बनाएं — इसके बिना कोई API Key, फ़ोटो या वीडियो कभी नहीं खुलेगा।';
+          $('setup-form').classList.remove('hidden');
+          $('unlock-form').classList.add('hidden');
+        } else {
+          $('auth-title').textContent = vaultMeta.name || 'Amar Secure Vault';
+          $('auth-subtitle').textContent = 'यह वॉल्ट AES-256-GCM से लॉक है। अनलॉक करने के लिए मास्टर पासवर्ड डालें।';
+          $('setup-form').classList.add('hidden');
+          $('unlock-form').classList.remove('hidden');
+          if (vaultMeta.hint) {
+            $('unlock-hint').textContent = '💡 हिंट: ' + vaultMeta.hint;
+            $('unlock-hint').classList.remove('hidden');
+          } else {
+            $('unlock-hint').classList.add('hidden');
+          }
+          checkLockoutUI();
+        }
+      }
+
+      function checkLockoutUI() {
+        if (lockoutInterval) { clearInterval(lockoutInterval); lockoutInterval = null; }
+        const btn = $('unlock-submit');
+        const alertEl = $('lock-alert');
+        const now = Date.now();
+        if (vaultMeta && vaultMeta.lockUntil && vaultMeta.lockUntil > now) {
+          btn.disabled = true;
+          const tick = () => {
+            const rem = Math.ceil((vaultMeta.lockUntil - Date.now()) / 1000);
+            if (rem <= 0) {
+              clearInterval(lockoutInterval);
+              lockoutInterval = null;
+              btn.disabled = false;
+              alertEl.classList.add('hidden');
+            } else {
+              alertEl.textContent = `⚠️ बहुत बार गलत पासवर्ड! सुरक्षा के लिए ${rem} सेकंड के लिए लॉक।`;
+              alertEl.classList.remove('hidden');
+            }
+          };
+          tick();
+          lockoutInterval = setInterval(tick, 500);
+        } else {
+          btn.disabled = false;
+        }
+      }
+
+      function lockVault(reasonMsg) {
+        cryptoKey = null;
+        itemsCache = [];
+        revealedKeys.clear();
+        revealedNotes.clear();
+        revokeAllBlobUrls();
+        if (autoLockTimer) { clearInterval(autoLockTimer); autoLockTimer = null; }
+        if (clipClearTimeout) { clearTimeout(clipClearTimeout); clipClearTimeout = null; }
+
+        // Close any open modals & clear secret inputs
+        document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
+        $('viewer-stage').innerHTML = '';
+        $('unlock-pass').value = '';
+        showAuthView();
+        if (reasonMsg) showToast(reasonMsg);
+      }
+
+      function resetAutoLockTimer() {
+        if (!cryptoKey || !vaultMeta) return;
+        secondsLeft = (vaultMeta.settings && vaultMeta.settings.autoLockSec) || 300;
+        renderTimer();
+      }
+
+      function renderTimer() {
+        const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+        const s = String(secondsLeft % 60).padStart(2, '0');
+        $('autolock-timer').textContent = `${m}:${s}`;
+      }
+
+      function startAutoLockLoop() {
+        if (autoLockTimer) clearInterval(autoLockTimer);
+        resetAutoLockTimer();
+        autoLockTimer = setInterval(() => {
+          if (!cryptoKey) return;
+          secondsLeft--;
+          if (secondsLeft <= 0) {
+            lockVault('⏱️ ऑटो-लॉक सक्रिय — वॉल्ट सुरक्षित लॉक हो गया।');
+          } else {
+            renderTimer();
+          }
+        }, 1000);
+      }
+
+      async function enterVault() {
+        $('auth-screen').classList.add('hidden');
+        $('app-screen').classList.remove('hidden');
+        $('vault-header-name').textContent = vaultMeta.name || 'Amar Secure Vault';
+        $('setting-autolock').value = String((vaultMeta.settings && vaultMeta.settings.autoLockSec) || 300);
+        $('setting-tablock').checked = Boolean(vaultMeta.settings && vaultMeta.settings.tabLock);
+        $('setting-clearclip').checked = Boolean(vaultMeta.settings && vaultMeta.settings.clearClip);
+        $('storage-engine-info').textContent = usingMemoryFallback
+          ? 'स्टोरेज मोड: अस्थायी RAM मोड (ब्राउज़र ने IndexedDB ब्लॉक किया है) — डेटा बचाने के लिए .vault बैकअप डाउनलोड करें।'
+          : 'स्टोरेज इंजन: IndexedDB (डिवाइस पर स्थायी एन्क्रिप्टेड स्टोरेज)।';
+
+        await loadAllDecryptedItems();
+        switchTab(activeTab);
+        startAutoLockLoop();
+      }
+
+      async function loadAllDecryptedItems() {
+        setBusy(true);
+        try {
+          const encList = await dbGetAllEncryptedItems();
+          const out = [];
+          for (const rec of encList) {
+            try {
+              const meta = await decryptJson(cryptoKey, rec.metaIvB64, rec.metaCtB64);
+              out.push({
+                id: rec.id,
+                type: rec.type,
+                createdAt: rec.createdAt || meta.createdAt || Date.now(),
+                meta,
+                payloadIvB64: rec.payloadIvB64 || null,
+                payloadCt: rec.payloadCt || null // ArrayBuffer/Uint8Array for media, base64 for exported compatibility
+              });
+            } catch {
+              // Skip corrupted entry
+            }
+          }
+          out.sort((a, b) => b.createdAt - a.createdAt);
+          itemsCache = out;
+          renderAll();
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      /* ================= RENDERING ================= */
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        $('tab-' + tab).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn, .bnav-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tab);
+        });
+      }
+
+      function renderAll() {
+        const keys = itemsCache.filter((i) => i.type === 'key');
+        const photos = itemsCache.filter((i) => i.type === 'photo');
+        const videos = itemsCache.filter((i) => i.type === 'video');
+        const notes = itemsCache.filter((i) => i.type === 'note');
+
+        $('stat-keys').textContent = keys.length;
+        $('stat-photos').textContent = photos.length;
+        $('stat-videos').textContent = videos.length;
+        $('stat-notes').textContent = notes.length;
+
+        $('cnt-keys').textContent = keys.length;
+        $('cnt-photos').textContent = photos.length;
+        $('cnt-videos').textContent = videos.length;
+        $('cnt-notes').textContent = notes.length;
+
+        renderKeys(keys);
+        renderMedia(photos, 'photos-grid', 'photo');
+        renderMedia(videos, 'videos-grid', 'video');
+        renderNotes(notes);
+      }
+
+      function renderKeys(allKeys) {
+        const q = ($('search-keys').value || '').trim().toLowerCase();
+        const list = q
+          ? allKeys.filter((i) => (i.meta.service + ' ' + i.meta.label + ' ' + (i.meta.notes || '')).toLowerCase().includes(q))
+          : allKeys;
+
+        const box = $('keys-list');
+        if (!list.length) {
+          box.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <div style="font-size:2rem;">🔑</div>
+            <h3>कोई API Key सेव नहीं है</h3>
+            <p>Gemini, Cloudflare, Tripo या YouTube की API Keys सुरक्षित रूप से लॉक करने के लिए "+ नई API Key जोड़ें" दबाएं।</p>
+          </div>`;
+          return;
+        }
+
+        box.innerHTML = list.map((item) => {
+          const isOpen = revealedKeys.has(item.id);
+          const secret = String(item.meta.secret || '');
+          const masked = secret.length > 8
+            ? secret.slice(0, 4) + '••••••••••••' + secret.slice(-4)
+            : '••••••••••••';
+          return `<article class="item-card">
+            <div class="item-top">
+              <div>
+                <span class="item-service">${escapeHtml(item.meta.service)}</span>
+                <div class="item-title">${escapeHtml(item.meta.label)}</div>
+                <div class="item-meta">${formatDate(item.createdAt)}${item.meta.notes ? ' · ' + escapeHtml(item.meta.notes) : ''}</div>
+              </div>
+            </div>
+            <div class="secret-box">${escapeHtml(isOpen ? secret : masked)}</div>
+            <div class="item-actions">
+              <button class="btn btn-secondary btn-sm" data-act="toggle-key" data-id="${item.id}">${isOpen ? '🙈 छुपाएं' : '👁 दिखाएं'}</button>
+              <button class="btn btn-primary btn-sm" data-act="copy-key" data-id="${item.id}">📋 कॉपी</button>
+              <button class="btn btn-secondary btn-sm" data-act="edit-key" data-id="${item.id}">✏️ एडिट</button>
+              <button class="btn btn-danger btn-sm" data-act="del-item" data-id="${item.id}">🗑️</button>
+            </div>
+          </article>`;
+        }).join('');
+      }
+
+      function renderNotes(allNotes) {
+        const q = ($('search-notes').value || '').trim().toLowerCase();
+        const list = q
+          ? allNotes.filter((i) => (i.meta.title + ' ' + i.meta.body).toLowerCase().includes(q))
+          : allNotes;
+
+        const box = $('notes-list');
+        if (!list.length) {
+          box.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <div style="font-size:2rem;">📝</div>
+            <h3>कोई सीक्रेट नोट नहीं है</h3>
+            <p>रिकवरी कोड्स, पासवर्ड्स या प्राइवेट आइडिया सुरक्षित रखने के लिए "+ नया नोट जोड़ें" दबाएं।</p>
+          </div>`;
+          return;
+        }
+
+        box.innerHTML = list.map((item) => {
+          const isOpen = revealedNotes.has(item.id);
+          const preview = isOpen ? item.meta.body : '•••••••••••••••••••••••••••• (खोलने के लिए "पढ़ें" दबाएं)';
+          return `<article class="item-card">
+            <div class="item-top">
+              <div>
+                <div class="item-title">${escapeHtml(item.meta.title)}</div>
+                <div class="item-meta">${formatDate(item.createdAt)}</div>
+              </div>
+            </div>
+            <div class="secret-box" style="white-space:pre-wrap;font-family:inherit;color:${isOpen ? '#e2e8f0' : '#64748b'};">${escapeHtml(preview)}</div>
+            <div class="item-actions">
+              <button class="btn btn-secondary btn-sm" data-act="toggle-note" data-id="${item.id}">${isOpen ? '🙈 लॉक व्यू' : '👁 पढ़ें'}</button>
+              <button class="btn btn-primary btn-sm" data-act="copy-note" data-id="${item.id}">📋 कॉपी</button>
+              <button class="btn btn-secondary btn-sm" data-act="edit-note" data-id="${item.id}">✏️ एडिट</button>
+              <button class="btn btn-danger btn-sm" data-act="del-item" data-id="${item.id}">🗑️</button>
+            </div>
+          </article>`;
+        }).join('');
+      }
+
+      function renderMedia(list, containerId, kind) {
+        const box = $(containerId);
+        if (!list.length) {
+          box.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <div style="font-size:2rem;">${kind === 'photo' ? '🖼️' : '🎬'}</div>
+            <h3>अभी कोई एन्क्रिप्टेड ${kind === 'photo' ? 'फ़ोटो' : 'वीडियो'} नहीं है</h3>
+            <p>ऊपर बटन दबाकर ${kind === 'photo' ? 'फ़ोटो' : 'वीडियो'} लॉक करें — सबकुछ AES-256 से एन्क्रिप्ट होगा।</p>
+          </div>`;
+          return;
+        }
+
+        box.innerHTML = list.map((item) => `
+          <article class="media-card">
+            <div class="media-thumb" data-act="open-media" data-id="${item.id}">
+              <div style="font-size:2.1rem;">${kind === 'photo' ? '🔒' : '▶️'}</div>
+              <span class="lock-overlay-tag">AES-256 Locked</span>
+              <span style="font-size:0.7rem;color:#64748b;">टैप कर डिक्रिप्ट करें</span>
+            </div>
+            <div class="media-body">
+              <div>
+                <div class="media-name" title="${escapeHtml(item.meta.name)}">${escapeHtml(item.meta.name)}</div>
+                <div class="item-meta">${formatBytes(item.meta.size)} · ${formatDate(item.createdAt)}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-primary btn-sm" style="flex:1;" data-act="open-media" data-id="${item.id}">${kind === 'photo' ? 'देखें' : 'चलाएं'}</button>
+                <button class="btn btn-danger btn-sm" data-act="del-item" data-id="${item.id}">🗑️</button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      /* ================= SAVE / ENCRYPT ACTIONS ================= */
+      async function saveTextItem(type, editId, metaObj) {
+        setBusy(true);
+        try {
+          const id = editId || genId();
+          const createdAt = editId ? ((itemsCache.find((i) => i.id === editId) || {}).createdAt || Date.now()) : Date.now();
+          const encMeta = await encryptJson(cryptoKey, { ...metaObj, createdAt });
+          await dbPutEncryptedItem({
+            id,
+            type,
+            createdAt,
+            metaIvB64: encMeta.ivB64,
+            metaCtB64: encMeta.ctB64
+          });
+          await loadAllDecryptedItems();
+          showToast('🔒 AES-256 से एन्क्रिप्ट करके सेव किया गया!');
+        } catch (err) {
+          showToast('सेव करने में दिक्कत: ' + (err.message || err), true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function encryptAndSaveFiles(files, kind) {
+        const list = files ? Array.from(files) : [];
+        if (!list.length) return;
+        setBusy(true);
+        let added = 0;
+        try {
+          for (const file of list) {
+            if (file.size > MAX_MEDIA_BYTES) {
+              showToast(`${file.name} बहुत बड़ी है (${formatBytes(file.size)}). 80 MB तक चुनें।`, true);
+              continue;
+            }
+            const rawBuf = new Uint8Array(await file.arrayBuffer());
+            const encPayload = await encryptBytes(cryptoKey, rawBuf);
+            const createdAt = Date.now();
+            const meta = {
+              name: file.name,
+              mime: file.type || (kind === 'photo' ? 'image/jpeg' : 'video/mp4'),
+              size: file.size,
+              createdAt
+            };
+            const encMeta = await encryptJson(cryptoKey, meta);
+            const id = genId();
+            await dbPutEncryptedItem({
+              id,
+              type: kind,
+              createdAt,
+              metaIvB64: encMeta.ivB64,
+              metaCtB64: encMeta.ctB64,
+              payloadIvB64: bufToB64(encPayload.iv),
+              payloadCt: encPayload.ct // Stored as binary Uint8Array in IndexedDB!
+            });
+            added++;
+          }
+          if (added > 0) {
+            await loadAllDecryptedItems();
+            showToast(`🛡️ ${added} ${kind === 'photo' ? 'फ़ोटो' : 'वीडियो'} AES-256 से लॉक हो गई!`);
+          }
+        } catch (err) {
+          showToast('एन्क्रिप्शन एरर: ' + (err.message || err), true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function openMediaViewer(item) {
+        if (!item || !item.payloadIvB64 || !item.payloadCt) {
+          showToast('मीडिया डेटा नहीं मिला।', true);
+          return;
+        }
+        setBusy(true);
+        try {
+          const ctBytes = item.payloadCt instanceof Uint8Array
+            ? item.payloadCt
+            : (item.payloadCt instanceof ArrayBuffer ? new Uint8Array(item.payloadCt) : b64ToBuf(item.payloadCt));
+          const plain = await decryptBytes(cryptoKey, b64ToBuf(item.payloadIvB64), ctBytes);
+          const blob = new Blob([plain], { type: item.meta.mime });
+          const url = URL.createObjectURL(blob);
+          activeBlobUrls.add(url);
+          currentViewerUrl = url;
+          currentViewerItem = item;
+
+          $('viewer-title').textContent = item.meta.name;
+          $('viewer-meta').textContent = `${item.meta.mime} · ${formatBytes(item.meta.size)} · सिर्फ RAM में डिक्रिप्टेड`;
+          const stage = $('viewer-stage');
+          if (item.type === 'photo') {
+            stage.innerHTML = `<img src="${url}" alt="${escapeHtml(item.meta.name)}" />`;
+          } else {
+            stage.innerHTML = `<video src="${url}" controls playsinline></video>`;
+          }
+          $('modal-viewer').classList.remove('hidden');
+        } catch {
+          showToast('डिक्रिप्ट करने में विफल (गलत की या खराब फाइल)।', true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function closeMediaViewer() {
+        $('modal-viewer').classList.add('hidden');
+        $('viewer-stage').innerHTML = '';
+        if (currentViewerUrl) {
+          try { URL.revokeObjectURL(currentViewerUrl); } catch {}
+          activeBlobUrls.delete(currentViewerUrl);
+          currentViewerUrl = null;
+        }
+        currentViewerItem = null;
+      }
+
+      async function copySecret(text, label) {
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch {}
+        if (!ok) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand('copy'); } catch {}
+          ta.remove();
+        }
+        if (ok) {
+          showToast(`📋 ${label} कॉपी हो गया!`);
+          if (vaultMeta && vaultMeta.settings && vaultMeta.settings.clearClip) {
+            if (clipClearTimeout) clearTimeout(clipClearTimeout);
+            clipClearTimeout = setTimeout(async () => {
+              try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText('');
+                }
+              } catch {}
+            }, 25000);
+          }
+        } else {
+          showToast('कॉपी नहीं हो सका — "दिखाएं" दबाकर मैन्युअली कॉपी करें।', true);
+        }
+      }
+
+
+      /* Android APK Download Bridge (saves .vault / decrypted media directly to Downloads) */
+      async function androidSaveBlob(blob, filename, mime) {
+        if (!window.AndroidBridge || !window.AndroidBridge.saveBase64File) return false;
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < buf.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, buf.subarray(i, i + chunk));
+        }
+        window.AndroidBridge.saveBase64File(btoa(bin), filename, mime || blob.type || 'application/octet-stream');
+        return true;
+      }
+
+      /* ================= BACKUP EXPORT / IMPORT ================= */
+      async function exportEncryptedBackup() {
+        setBusy(true);
+        try {
+          const rawItems = await dbGetAllEncryptedItems();
+          const serializedItems = rawItems.map((rec) => {
+            const copy = {
+              id: rec.id,
+              type: rec.type,
+              createdAt: rec.createdAt,
+              metaIvB64: rec.metaIvB64,
+              metaCtB64: rec.metaCtB64
+            };
+            if (rec.payloadIvB64 && rec.payloadCt) {
+              copy.payloadIvB64 = rec.payloadIvB64;
+              copy.payloadCtB64 = rec.payloadCt instanceof Uint8Array
+                ? bufToB64(rec.payloadCt)
+                : (rec.payloadCt instanceof ArrayBuffer ? bufToB64(new Uint8Array(rec.payloadCt)) : rec.payloadCt);
+            }
+            return copy;
+          });
+          const backup = {
+            format: 'AMAR_SECURE_VAULT_BACKUP',
+            version: 1,
+            exportedAt: Date.now(),
+            meta: vaultMeta,
+            items: serializedItems
+          };
+          const fname = `amar-vault-backup-${new Date().toISOString().slice(0, 10)}.vault`;
+          const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+          if (await androidSaveBlob(blob, fname, 'application/json')) {
+            showToast('⬇️ एन्क्रिप्टेड .vault बैकअप Downloads फोल्डर में सेव हो गया!');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast('⬇️ एन्क्रिप्टेड .vault बैकअप डाउनलोड हो गया!');
+        } catch (err) {
+          showToast('बैकअप एरर: ' + (err.message || err), true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function importEncryptedBackup(file) {
+        if (!file) return;
+        setBusy(true);
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (data.format !== 'AMAR_SECURE_VAULT_BACKUP' || !data.meta || !Array.isArray(data.items)) {
+            throw new Error('यह सही .vault बैकअप फाइल नहीं है।');
+          }
+          await dbClearAll();
+          vaultMeta = { ...data.meta, failCount: 0, lockUntil: 0 };
+          await dbSaveMeta(vaultMeta);
+          for (const rec of data.items) {
+            const itemToStore = {
+              id: rec.id,
+              type: rec.type,
+              createdAt: rec.createdAt,
+              metaIvB64: rec.metaIvB64,
+              metaCtB64: rec.metaCtB64
+            };
+            if (rec.payloadIvB64 && rec.payloadCtB64) {
+              itemToStore.payloadIvB64 = rec.payloadIvB64;
+              itemToStore.payloadCt = b64ToBuf(rec.payloadCtB64);
+            }
+            await dbPutEncryptedItem(itemToStore);
+          }
+          lockVault('📂 बैकअप रीस्टोर हो गया! अब उस बैकअप के पासवर्ड से अनलॉक करें।');
+        } catch (err) {
+          showToast('इम्पोर्ट फेल: ' + (err.message || err), true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      /* ================= CONFIRM MODAL ================= */
+      function askConfirm(title, message, yesLabel, onYes) {
+        $('confirm-title').textContent = title;
+        $('confirm-message').textContent = message;
+        $('btn-confirm-yes').textContent = yesLabel || 'हाँ';
+        confirmAction = onYes;
+        $('modal-confirm').classList.remove('hidden');
+      }
+
+      /* ================= EVENT LISTENERS ================= */
+      function bindEvents() {
+        // Activity resets auto-lock timer
+        ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
+          window.addEventListener(evt, () => {
+            if (cryptoKey) resetAutoLockTimer();
+          }, { passive: true });
+        });
+
+        // Escape locks immediately
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && cryptoKey) {
+            if (!$('modal-viewer').classList.contains('hidden')) {
+              closeMediaViewer();
+            } else {
+              lockVault('🔒 तुरंत लॉक कर दिया गया।');
+            }
+          }
+        });
+
+        // Lock on tab switch/minimize when enabled (skip while user is choosing a file from gallery/picker!)
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && !isPickingFile && cryptoKey && vaultMeta && vaultMeta.settings && vaultMeta.settings.tabLock) {
+            lockVault('🛡️ टैब छिपाने पर ऑटो-लॉक हो गया।');
+          }
+        });
+        window.addEventListener('focus', () => {
+          if (isPickingFile) {
+            setTimeout(() => { isPickingFile = false; }, 1200);
+          }
+        });
+
+        // Password eye toggles
+        document.addEventListener('click', (e) => {
+          const tBtn = e.target.closest('[data-toggle-pass]');
+          if (tBtn) {
+            const inp = $(tBtn.dataset.togglePass);
+            if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+            return;
+          }
+
+          const closeBtn = e.target.closest('[data-close-modal]');
+          if (closeBtn) {
+            $(closeBtn.dataset.closeModal).classList.add('hidden');
+            return;
+          }
+
+          const tabBtn = e.target.closest('[data-tab]');
+          if (tabBtn) {
+            switchTab(tabBtn.dataset.tab);
+            return;
+          }
+
+          const actBtn = e.target.closest('[data-act]');
+          if (!actBtn) return;
+          const act = actBtn.dataset.act;
+          const id = actBtn.dataset.id;
+          const item = itemsCache.find((i) => i.id === id);
+          if (!item) return;
+
+          if (act === 'toggle-key') {
+            revealedKeys.has(id) ? revealedKeys.delete(id) : revealedKeys.add(id);
+            renderKeys(itemsCache.filter((i) => i.type === 'key'));
+          } else if (act === 'copy-key') {
+            copySecret(item.meta.secret || '', item.meta.label);
+          } else if (act === 'edit-key') {
+            $('modal-key-title').textContent = '✏️ API Key एडिट करें';
+            $('key-edit-id').value = item.id;
+            $('key-service').value = item.meta.service || 'Custom API';
+            $('key-label').value = item.meta.label || '';
+            $('key-secret').value = item.meta.secret || '';
+            $('key-notes').value = item.meta.notes || '';
+            $('modal-key').classList.remove('hidden');
+          } else if (act === 'toggle-note') {
+            revealedNotes.has(id) ? revealedNotes.delete(id) : revealedNotes.add(id);
+            renderNotes(itemsCache.filter((i) => i.type === 'note'));
+          } else if (act === 'copy-note') {
+            copySecret(item.meta.body || '', item.meta.title);
+          } else if (act === 'edit-note') {
+            $('modal-note-title').textContent = '✏️ सीक्रेट नोट एडिट करें';
+            $('note-edit-id').value = item.id;
+            $('note-title').value = item.meta.title || '';
+            $('note-body').value = item.meta.body || '';
+            $('modal-note').classList.remove('hidden');
+          } else if (act === 'open-media') {
+            openMediaViewer(item);
+          } else if (act === 'del-item') {
+            const label = item.meta.label || item.meta.title || item.meta.name || 'यह आइटम';
+            askConfirm('आइटम मिटाएं?', `"${label}" को एन्क्रिप्टेड वॉल्ट से हमेशा के लिए हटा दें?`, 'हाँ, मिटाएं', async () => {
+              await dbDeleteEncryptedItem(id);
+              await loadAllDecryptedItems();
+              showToast('🗑️ आइटम मिटा दिया गया।');
+            });
+          }
+        });
+
+        $('setup-pass').addEventListener('input', updateStrengthUI);
+
+        // Setup new vault
+        $('setup-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const name = $('setup-name').value.trim() || 'Amar Secure Vault';
+          const pass = $('setup-pass').value;
+          const confirm = $('setup-confirm').value;
+          const hint = $('setup-hint').value.trim();
+
+          if (pass.length < 6) {
+            showToast('मास्टर पासवर्ड कम से कम 6 अक्षर का रखें।', true);
+            return;
+          }
+          if (pass !== confirm) {
+            showToast('दोनों पासवर्ड एक जैसे नहीं हैं।', true);
+            return;
+          }
+
+          setBusy(true);
+          try {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const key = await deriveKey(pass, salt, PBKDF2_ITERS);
+            const ver = await encryptBytes(key, textEnc.encode(VERIFIER_TEXT));
+            vaultMeta = {
+              name,
+              hint,
+              saltB64: bufToB64(salt),
+              iters: PBKDF2_ITERS,
+              verifierIvB64: bufToB64(ver.iv),
+              verifierCtB64: bufToB64(ver.ct),
+              failCount: 0,
+              lockUntil: 0,
+              settings: { autoLockSec: 300, tabLock: false, clearClip: true }
+            };
+            await dbSaveMeta(vaultMeta);
+            cryptoKey = key;
+            $('setup-pass').value = '';
+            $('setup-confirm').value = '';
+            showToast('🛡️ Amar Secure Vault तैयार और AES-256 से लॉक है!');
+            await enterVault();
+          } catch (err) {
+            showToast('वॉल्ट बनाने में एरर: ' + (err.message || err), true);
+          } finally {
+            setBusy(false);
+          }
+        });
+
+        // Unlock vault
+        $('unlock-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (vaultMeta.lockUntil && vaultMeta.lockUntil > Date.now()) {
+            checkLockoutUI();
+            return;
+          }
+          const pass = $('unlock-pass').value;
+          setBusy(true);
+          try {
+            const key = await deriveKey(pass, b64ToBuf(vaultMeta.saltB64), vaultMeta.iters || PBKDF2_ITERS);
+            const pt = await decryptBytes(key, b64ToBuf(vaultMeta.verifierIvB64), b64ToBuf(vaultMeta.verifierCtB64));
+            if (textDec.decode(pt) !== VERIFIER_TEXT) throw new Error('bad');
+            vaultMeta.failCount = 0;
+            vaultMeta.lockUntil = 0;
+            await dbSaveMeta(vaultMeta);
+            cryptoKey = key;
+            $('unlock-pass').value = '';
+            showToast('🔓 वॉल्ट अनलॉक हो गया!');
+            await enterVault();
+          } catch {
+            vaultMeta.failCount = (vaultMeta.failCount || 0) + 1;
+            if (vaultMeta.failCount >= 5) {
+              const penaltySec = Math.min(300, 30 * Math.pow(2, vaultMeta.failCount - 5));
+              vaultMeta.lockUntil = Date.now() + penaltySec * 1000;
+              await dbSaveMeta(vaultMeta);
+              checkLockoutUI();
+            } else {
+              await dbSaveMeta(vaultMeta);
+              const left = 5 - vaultMeta.failCount;
+              $('lock-alert').textContent = `❌ गलत पासवर्ड! (${left} कोशिशें बाकी हैं)`;
+              $('lock-alert').classList.remove('hidden');
+            }
+          } finally {
+            setBusy(false);
+          }
+        });
+
+        // Lock button
+        $('btn-lock-now').addEventListener('click', () => lockVault('🔒 वॉल्ट सुरक्षित लॉक हो गया।'));
+
+        // Search inputs
+        $('search-keys').addEventListener('input', () => renderKeys(itemsCache.filter((i) => i.type === 'key')));
+        $('search-notes').addEventListener('input', () => renderNotes(itemsCache.filter((i) => i.type === 'note')));
+
+        // Add Key / Note
+        $('btn-add-key').addEventListener('click', () => {
+          $('modal-key-title').textContent = '🔑 नई API Key जोड़ें';
+          $('key-form').reset();
+          $('key-edit-id').value = '';
+          $('modal-key').classList.remove('hidden');
+        });
+
+        $('key-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const editId = $('key-edit-id').value;
+          await saveTextItem('key', editId, {
+            service: $('key-service').value,
+            label: $('key-label').value.trim(),
+            secret: $('key-secret').value.trim(),
+            notes: $('key-notes').value.trim()
+          });
+          $('modal-key').classList.add('hidden');
+        });
+
+        $('btn-add-note').addEventListener('click', () => {
+          $('modal-note-title').textContent = '📝 नया सीक्रेट नोट';
+          $('note-form').reset();
+          $('note-edit-id').value = '';
+          $('modal-note').classList.remove('hidden');
+        });
+
+        $('note-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const editId = $('note-edit-id').value;
+          await saveTextItem('note', editId, {
+            title: $('note-title').value.trim(),
+            body: $('note-body').value
+          });
+          $('modal-note').classList.add('hidden');
+        });
+
+        // Media Upload & Dropzones (native <label>/<input> — works on Android & WebView without blocked .click())
+        function wireDropzone(zoneId, btnId, inputId, kind) {
+          const zone = $(zoneId);
+          const btn = $(btnId);
+          const inp = $(inputId);
+          const markPicking = () => {
+            isPickingFile = true;
+            resetAutoLockTimer();
+          };
+          btn.addEventListener('pointerdown', markPicking);
+          zone.addEventListener('pointerdown', markPicking);
+          inp.addEventListener('pointerdown', markPicking);
+          inp.addEventListener('cancel', () => { isPickingFile = false; });
+          inp.addEventListener('change', async () => {
+            isPickingFile = false;
+            resetAutoLockTimer();
+            const files = inp.files ? Array.from(inp.files) : [];
+            if (files.length) {
+              await encryptAndSaveFiles(files, kind);
+            }
+            inp.value = '';
+          });
+          ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            zone.classList.add('dragover');
+          }));
+          ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            zone.classList.remove('dragover');
+          }));
+          zone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+            if (files.length) await encryptAndSaveFiles(files, kind);
+          });
+        }
+        wireDropzone('photo-dropzone', 'btn-pick-photo', 'input-photo', 'photo');
+        wireDropzone('video-dropzone', 'btn-pick-video', 'input-video', 'video');
+
+        // Viewer controls
+        $('btn-close-viewer').addEventListener('click', closeMediaViewer);
+        $('btn-viewer-download').addEventListener('click', async () => {
+          if (!currentViewerUrl || !currentViewerItem) return;
+          if (window.AndroidBridge && window.AndroidBridge.saveBase64File) {
+            const resp = await fetch(currentViewerUrl);
+            const blob = await resp.blob();
+            const ok = await androidSaveBlob(blob, currentViewerItem.meta.name || 'vault-file', currentViewerItem.meta.mime);
+            if (ok) { showToast('⬇️ फाइल Downloads फोल्डर में सेव हो गई!'); return; }
+          }
+          const a = document.createElement('a');
+          a.href = currentViewerUrl;
+          a.download = currentViewerItem.meta.name || 'vault-file';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast('⬇️ फाइल डिक्रिप्ट होकर डाउनलोड शुरू हुई।');
+        });
+        $('btn-viewer-delete').addEventListener('click', () => {
+          if (!currentViewerItem) return;
+          const target = currentViewerItem;
+          askConfirm('फ़ाइल मिटाएं?', `"${target.meta.name}" को हमेशा के लिए हटा दें?`, 'हाँ, मिटाएं', async () => {
+            closeMediaViewer();
+            await dbDeleteEncryptedItem(target.id);
+            await loadAllDecryptedItems();
+            showToast('🗑️ फाइल मिटा दी गई।');
+          });
+        });
+
+        // Settings
+        $('setting-autolock').addEventListener('change', async () => {
+          vaultMeta.settings.autoLockSec = parseInt($('setting-autolock').value, 10) || 300;
+          await dbSaveMeta(vaultMeta);
+          resetAutoLockTimer();
+          showToast('ऑटो-लॉक टाइम अपडेट हो गया।');
+        });
+        $('setting-tablock').addEventListener('change', async () => {
+          vaultMeta.settings.tabLock = $('setting-tablock').checked;
+          await dbSaveMeta(vaultMeta);
+          showToast('टैब-स्विच लॉक सेटिंग अपडेट हुई।');
+        });
+        $('setting-clearclip').addEventListener('change', async () => {
+          vaultMeta.settings.clearClip = $('setting-clearclip').checked;
+          await dbSaveMeta(vaultMeta);
+          showToast('क्लिपबोर्ड ऑटो-क्लियर अपडेट हुआ।');
+        });
+
+        // Change Master Password (full AES-256 re-encryption)
+        $('change-pass-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const oldPass = $('old-pass').value;
+          const newPass = $('new-pass').value;
+          if (newPass.length < 6) {
+            showToast('नया पासवर्ड कम से कम 6 अक्षर का होना चाहिए।', true);
+            return;
+          }
+          setBusy(true);
+          try {
+            const checkKey = await deriveKey(oldPass, b64ToBuf(vaultMeta.saltB64), vaultMeta.iters || PBKDF2_ITERS);
+            const verPt = await decryptBytes(checkKey, b64ToBuf(vaultMeta.verifierIvB64), b64ToBuf(vaultMeta.verifierCtB64));
+            if (textDec.decode(verPt) !== VERIFIER_TEXT) throw new Error('wrong');
+
+            const newSalt = crypto.getRandomValues(new Uint8Array(16));
+            const newKey = await deriveKey(newPass, newSalt, PBKDF2_ITERS);
+            const encList = await dbGetAllEncryptedItems();
+
+            for (const rec of encList) {
+              const metaPlain = await decryptJson(checkKey, rec.metaIvB64, rec.metaCtB64);
+              const newEncMeta = await encryptJson(newKey, metaPlain);
+              const updated = {
+                id: rec.id,
+                type: rec.type,
+                createdAt: rec.createdAt,
+                metaIvB64: newEncMeta.ivB64,
+                metaCtB64: newEncMeta.ctB64
+              };
+              if (rec.payloadIvB64 && rec.payloadCt) {
+                const ctBytes = rec.payloadCt instanceof Uint8Array ? rec.payloadCt : new Uint8Array(rec.payloadCt);
+                const plainFile = await decryptBytes(checkKey, b64ToBuf(rec.payloadIvB64), ctBytes);
+                const newEncFile = await encryptBytes(newKey, plainFile);
+                updated.payloadIvB64 = bufToB64(newEncFile.iv);
+                updated.payloadCt = newEncFile.ct;
+              }
+              await dbPutEncryptedItem(updated);
+            }
+
+            const newVer = await encryptBytes(newKey, textEnc.encode(VERIFIER_TEXT));
+            vaultMeta.saltB64 = bufToB64(newSalt);
+            vaultMeta.iters = PBKDF2_ITERS;
+            vaultMeta.verifierIvB64 = bufToB64(newVer.iv);
+            vaultMeta.verifierCtB64 = bufToB64(newVer.ct);
+            await dbSaveMeta(vaultMeta);
+            cryptoKey = newKey;
+            $('change-pass-form').reset();
+            await loadAllDecryptedItems();
+            showToast('🔐 पासवर्ड बदल गया और पूरा वॉल्ट नए की से री-एन्क्रिप्ट हो गया!');
+          } catch {
+            showToast('पुराना पासवर्ड गलत है।', true);
+          } finally {
+            setBusy(false);
+          }
+        });
+
+        // Export / Import (native <label for="input-import-backup">)
+        $('btn-export-backup').addEventListener('click', exportEncryptedBackup);
+        $('btn-import-backup').addEventListener('pointerdown', () => { isPickingFile = true; });
+        $('btn-auth-import').addEventListener('pointerdown', () => { isPickingFile = true; });
+        $('input-import-backup').addEventListener('cancel', () => { isPickingFile = false; });
+        $('input-import-backup').addEventListener('change', async (e) => {
+          isPickingFile = false;
+          const f = e.target.files && e.target.files[0];
+          if (f) await importEncryptedBackup(f);
+          e.target.value = '';
+        });
+
+        // Panic Wipe
+        $('btn-wipe-vault').addEventListener('click', () => {
+          askConfirm(
+            '⚠️ पूरा वॉल्ट मिटाएं?',
+            'यह तुम्हारी सारी API Keys, लॉक फ़ोटो, वीडियो और नोट्स इस डिवाइस से हमेशा के लिए मिटा देगा। क्या पक्का मिटाना चाहते हो?',
+            'हाँ, सब मिटा दो',
+            async () => {
+              await dbClearAll();
+              vaultMeta = null;
+              lockVault('🗑️ पूरा वॉल्ट स्थायी रूप से साफ कर दिया गया।');
+            }
+          );
+        });
+
+        // Confirm Yes button
+        $('btn-confirm-yes').addEventListener('click', async () => {
+          $('modal-confirm').classList.add('hidden');
+          if (typeof confirmAction === 'function') {
+            const fn = confirmAction;
+            confirmAction = null;
+            await fn();
+          }
+        });
+      }
+
+      /* ================= BOOT ================= */
+      async function init() {
+        db = await openDB();
+        vaultMeta = await dbGetMeta();
+        bindEvents();
+        showAuthView();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
